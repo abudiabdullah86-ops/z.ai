@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CYBERSEC COMMAND CENTER // SECTOR-7</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #050507;
+    --bg-panel: #0a0e14;
+    --bg-panel-light: #0f1520;
+    --border: #1a2a3a;
+    --neon-green: #00ff00;
+    --neon-cyan: #00ffff;
+    --neon-amber: #ffaa00;
+    --neon-red: #ff0033;
+    --text-primary: #c8f0d8;
+    --text-muted: #4a6a7a;
+  }
+  
+  * { font-family: 'Share Tech Mono', monospace; box-sizing: border-box; }
+  
+  body {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    overflow-x: hidden;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(0, 255, 0, 0.06) 0%, transparent 50%),
+      radial-gradient(circle at 80% 70%, rgba(0, 255, 255, 0.04) 0%, transparent 50%),
+      linear-gradient(rgba(0, 255, 0, 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 255, 0, 0.025) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    transition: background-color 0.4s;
+  }
+  
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--neon-green), transparent);
+    animation: scanline 8s linear infinite;
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+  
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(transparent 50%, rgba(0, 255, 0, 0.015) 50%);
+    background-size: 100% 4px;
+    pointer-events: none;
+    z-index: 9998;
+  }
+  
+  @keyframes scanline {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(100vh); }
+  }
+  
+  .font-display { font-family: 'Orbitron', sans-serif; }
+  
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    position: relative;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  
+  .panel::before, .panel::after {
+    content: '';
+    position: absolute;
+    width: 14px; height: 14px;
+    border: 1px solid var(--neon-green);
+    transition: border-color 0.3s;
+  }
+  
+  .panel::before {
+    top: -1px; left: -1px;
+    border-right: none; border-bottom: none;
+  }
+  
+  .panel::after {
+    bottom: -1px; right: -1px;
+    border-left: none; border-top: none;
+  }
+  
+  .panel-header {
+    background: linear-gradient(90deg, rgba(0, 255, 0, 0.1), transparent 70%);
+    border-bottom: 1px solid var(--border);
+    padding: 0.5rem 0.9rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: background 0.3s;
+  }
+  
+  .neon-text-green { color: var(--neon-green); text-shadow: 0 0 5px var(--neon-green), 0 0 12px rgba(0,255,0,0.4); }
+  .neon-text-cyan { color: var(--neon-cyan); text-shadow: 0 0 5px var(--neon-cyan), 0 0 12px rgba(0,255,255,0.4); }
+  .neon-text-amber { color: var(--neon-amber); text-shadow: 0 0 5px var(--neon-amber), 0 0 12px rgba(255,170,0,0.4); }
+  .neon-text-red { color: var(--neon-red); text-shadow: 0 0 5px var(--neon-red), 0 0 12px rgba(255,0,51,0.5); }
+  
+  .live-dot {
+    width: 8px; height: 8px;
+    background: var(--neon-green);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--neon-green);
+    animation: pulse 1.5s infinite;
+    flex-shrink: 0;
+  }
+  
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(1.3); }
+  }
+  
+  .threat-entry {
+    animation: fadeInDown 0.4s ease-out;
+    padding: 0.4rem 0.75rem;
+    border-left: 2px solid transparent;
+    border-bottom: 1px solid rgba(26, 42, 58, 0.4);
+    transition: background 0.2s;
+    font-size: 0.72rem;
+    line-height: 1.4;
+  }
+  
+  .threat-entry:hover { background: rgba(0, 255, 0, 0.06); }
+  .threat-entry.critical { border-left-color: var(--neon-red); background: rgba(255, 0, 51, 0.04); }
+  .threat-entry.warning { border-left-color: var(--neon-amber); }
+  .threat-entry.info { border-left-color: var(--neon-cyan); }
+  
+  @keyframes fadeInDown {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg-panel); }
+  ::-webkit-scrollbar-thumb { background: rgba(0, 255, 0, 0.4); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--neon-green); }
+  
+  .terminal-output { font-size: 0.78rem; line-height: 1.55; }
+  .terminal-output > div { margin-bottom: 1px; word-wrap: break-word; }
+  
+  .terminal-input {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--neon-green);
+    font-family: 'Share Tech Mono', monospace;
+    width: 100%;
+    caret-color: var(--neon-green);
+    font-size: 0.85rem;
+  }
+  
+  .emergency-btn {
+    background: linear-gradient(135deg, #3a0010 0%, #8a0020 100%);
+    border: 2px solid var(--neon-red);
+    color: #fff;
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900;
+    letter-spacing: 0.18em;
+    padding: 1.1rem 0.5rem;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s;
+    box-shadow: 0 0 25px rgba(255, 0, 51, 0.4), inset 0 0 20px rgba(255, 0, 51, 0.25);
+    cursor: pointer;
+    width: 100%;
+  }
+  
+  .emergency-btn::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 100, 100, 0.4), transparent);
+    transition: left 0.6s;
+  }
+  
+  .emergency-btn:hover::before { left: 100%; }
+  .emergency-btn:hover {
+    box-shadow: 0 0 40px rgba(255, 0, 51, 0.7), inset 0 0 30px rgba(255, 0, 51, 0.4);
+    transform: translateY(-2px);
+  }
+  
+  .emergency-btn:active { transform: translateY(0); }
+  
+  .emergency-btn:not(:disabled) {
+    animation: btnPulse 2s infinite;
+  }
+  
+  @keyframes btnPulse {
+    0%, 100% { box-shadow: 0 0 25px rgba(255, 0, 51, 0.4), inset 0 0 20px rgba(255, 0, 51, 0.25); }
+    50% { box-shadow: 0 0 40px rgba(255, 0, 51, 0.6), inset 0 0 25px rgba(255, 0, 51, 0.35); }
+  }
+  
+  body.breach-mode {
+    background-color: #1a0000;
+    background-image:
+      radial-gradient(circle at 50% 50%, rgba(255, 0, 51, 0.12) 0%, transparent 70%),
+      linear-gradient(rgba(255, 0, 51, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 0, 51, 0.03) 1px, transparent 1px);
+    background-size: 100% 100%, 40px 40px, 40px 40px;
+    animation: breachPulse 1.2s infinite;
+  }
+  
+  @keyframes breachPulse {
+    0%, 100% { background-color: #0a0000; }
+    50% { background-color: #1f0505; }
+  }
+  
+  body.breach-mode .panel {
+    border-color: rgba(255, 0, 51, 0.5);
+    box-shadow: 0 0 15px rgba(255, 0, 51, 0.15);
+  }
+  
+  body.breach-mode .panel::before,
+  body.breach-mode .panel::after { border-color: var(--neon-red); }
+  
+  body.breach-mode .panel-header {
+    background: linear-gradient(90deg, rgba(255, 0, 51, 0.15), transparent 70%);
+  }
+  
+  body.breach-mode .live-dot {
+    background: var(--neon-red);
+    box-shadow: 0 0 8px var(--neon-red);
+  }
+  
+  .glitch {
+    animation: glitch 0.3s infinite;
+  }
+  
+  @keyframes glitch {
+    0%, 100% { transform: translate(0); text-shadow: 0 0 5px currentColor; }
+    20% { transform: translate(-2px, 1px); text-shadow: -2px 0 var(--neon-cyan), 2px 0 var(--neon-red); }
+    40% { transform: translate(-1px, -1px); }
+    60% { transform: translate(2px, 1px); text-shadow: 2px 0 var(--neon-cyan), -2px 0 var(--neon-red); }
+    80% { transform: translate(1px, -1px); }
+  }
+  
+  .progress-bar {
+    height: 4px;
+    background: rgba(0, 255, 0, 0.08);
+    overflow: hidden;
+    position: relative;
+  }
+  
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--neon-green), var(--neon-cyan));
+    transition: width 0.5s;
+    box-shadow: 0 0 8px var(--neon-green);
+  }
+  
+  .kpi-tile {
+    background: var(--bg-panel-light);
+    border: 1px solid var(--border);
+    padding: 0.7rem 0.8rem;
+    position: relative;
+    transition: all 0.3s;
+    overflow: hidden;
+  }
+  
+  .kpi-tile:hover {
+    border-color: var(--neon-cyan);
+    box-shadow: 0 0 15px rgba(0, 255, 255, 0.2);
+  }
+  
+  .kpi-tile::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: var(--neon-green);
+    box-shadow: 0 0 8px var(--neon-green);
+  }
+  
+  .status-badge {
+    padding: 1px 6px;
+    font-size: 0.62rem;
+    font-weight: bold;
+    letter-spacing: 0.1em;
+    border: 1px solid currentColor;
+  }
+  
+  .badge-blocked { color: var(--neon-green); background: rgba(0, 255, 0, 0.08); }
+  .badge-mitigated { color: var(--neon-cyan); background: rgba(0, 255, 255, 0.08); }
+  .badge-analyzing { color: var(--neon-amber); background: rgba(255, 170, 0, 0.1); }
+  .badge-critical { color: var(--neon-red); background: rgba(255, 0, 51, 0.15); animation: pulse 1s infinite; }
+  
+  .marquee {
+    overflow: hidden;
+    white-space: nowrap;
+    background: var(--bg-primary);
+  }
+  
+  .marquee-content {
+    display: inline-block;
+    animation: marquee 40s linear infinite;
+    padding-left: 100%;
+  }
+  
+  @keyframes marquee {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-100%); }
+  }
+  
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(255, 0, 51, 0.25);
+    backdrop-filter: blur(10px);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.3s;
+    padding: 1rem;
+  }
+  
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  
+  .scan-progress {
+    display: inline-block;
+    font-family: monospace;
+    color: var(--neon-green);
+  }
+  
+  .corner-bracket {
+    position: absolute;
+    width: 10px; height: 10px;
+    border: 1px solid var(--neon-cyan);
+  }
+  
+  /* Radar effect */
+  .radar-sweep {
+    position: absolute;
+    inset: 0;
+    background: conic-gradient(from 0deg, transparent 0deg, rgba(0, 255, 0, 0.15) 30deg, transparent 60deg);
+    animation: radar 3s linear infinite;
+    pointer-events: none;
+    border-radius: 50%;
+  }
+  
+  @keyframes radar {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+  
+  .hex-bg {
+    background-image: 
+      linear-gradient(30deg, rgba(0, 255, 0, 0.02) 12%, transparent 12.5%, transparent 87%, rgba(0, 255, 0, 0.02) 87.5%, rgba(0, 255, 0, 0.02)),
+      linear-gradient(150deg, rgba(0, 255, 0, 0.02) 12%, transparent 12.5%, transparent 87%, rgba(0, 255, 0, 0.02) 87.5%, rgba(0, 255, 0, 0.02)),
+      linear-gradient(30deg, rgba(0, 255, 0, 0.02) 12%, transparent 12.5%, transparent 87%, rgba(0, 255, 0, 0.02) 87.5%, rgba(0, 255, 0, 0.02)),
+      linear-gradient(150deg, rgba(0, 255, 0, 0.02) 12%, transparent 12.5%, transparent 87%, rgba(0, 255, 0, 0.02) 87.5%, rgba(0, 255, 0, 0.02));
+    background-size: 30px 52px;
+    background-position: 0 0, 0 0, 15px 26px, 15px 26px;
+  }
+  
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+  
+  @media (min-width: 1024px) {
+    .dashboard-grid {
+      grid-template-columns: 3fr 6fr 3fr;
+      height: calc(100vh - 92px);
+      min-height: 720px;
+    }
+    .dashboard-grid > section { min-height: 0; }
+  }
+  
+  @media (max-width: 1023px) {
+    .dashboard-grid > section { min-height: 380px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="border-b border-[#1a2a3a] bg-[#0a0e14] relative z-10">
+  <div class="flex flex-wrap items-center justify-between px-4 py-2 gap-3">
+    <div class="flex items-center gap-3">
+      <div class="live-dot"></div>
+      <h1 class="font-display font-black text-base sm:text-lg neon-text-green tracking-widest">CYBERSEC<span class="neon-text-cyan">::CC</span></h1>
+      <span class="text-[10px] text-[#4a6a7a] hidden sm:inline">SECTOR-7 / NODE-X49</span>
+    </div>
+    
+    <div class="hidden lg:flex items-center gap-5 text-xs">
+      <div><span class="text-[#4a6a7a]">UPTIME:</span> <span class="neon-text-green" id="uptime">00:00:00</span></div>
+      <div><span class="text-[#4a6a7a]">PKT/S:</span> <span class="neon-text-cyan" id="packets">0</span></div>
+      <div><span class="text-[#4a6a7a]">BLOCKED:</span> <span class="neon-text-amber" id="blocked">0</span></div>
+    </div>
+    
+    <div class="flex items-center gap-4">
+      <div class="text-right">
+        <div class="text-[9px] text-[#4a6a7a] tracking-wider">THREAT LEVEL</div>
+        <div class="font-display font-bold text-sm neon-text-green" id="threat-level">ELEVATED</div>
+      </div>
+      <div class="text-right">
+        <div class="text-[9px] text-[#4a6a7a] tracking-wider">SYS TIME</div>
+        <div class="font-display font-bold text-sm neon-text-cyan" id="sys-time">--:--:--</div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="marquee border-t border-[#1a2a3a] py-1 text-[10px]">
+    <div class="marquee-content">
+      <span class="neon-text-green">[SYS]</span> Inbound traffic nominal &nbsp;•&nbsp; <span class="neon-text-cyan">[NET]</span> 1.2Tb/s throughput &nbsp;•&nbsp; <span class="neon-text-amber">[ALERT]</span> Unusual port scan from 91.213.50.12 &nbsp;•&nbsp; <span class="neon-text-green">[FW]</span> Firewall ruleset v4.7.2 active &nbsp;•&nbsp; <span class="neon-text-cyan">[AUTH]</span> 2FA enforced on all access points &nbsp;•&nbsp; <span class="neon-text-amber">[IDPS]</span> Intrusion detection operational &nbsp;•&nbsp; <span class="neon-text-green">[CRYPTO]</span> AES-256 + RSA-4096 encryption active &nbsp;•&nbsp; <span class="neon-text-cyan">[GEO]</span> Blocking traffic from 4 sanctioned regions &nbsp;•&nbsp; <span class="neon-text-green">[AI]</span> Neural threat classifier online &nbsp;•&nbsp; <span class="neon-text-amber">[ZERO-DAY]</span> 3 new CVEs added to database &nbsp;•&nbsp;
+    </div>
+  </div>
+</header>
+
+<!-- MAIN DASHBOARD -->
+<main class="dashboard-grid">
+  
+  <!-- LEFT: LIVE THREAT STREAM -->
+  <section class="panel flex flex-col overflow-hidden">
+    <div class="panel-header">
+      <div class="flex items-center gap-2">
+        <span class="live-dot"></span>
+        <h2 class="font-display font-bold text-xs neon-text-green tracking-wider">LIVE THREAT STREAM</h2>
+      </div>
+      <span class="text-[9px] text-[#4a6a7a]">REAL-TIME</span>
+    </div>
+    <div class="flex-1 overflow-y-auto" id="threat-stream"></div>
+    <div class="border-t border-[#1a2a3a] px-3 py-1.5 flex justify-between text-[10px] bg-[#070a0f]">
+      <span class="text-[#4a6a7a]">EVENTS: <span class="neon-text-cyan" id="event-count">0</span></span>
+      <span class="text-[#4a6a7a]">FILTER: <span class="neon-text-green">ALL</span></span>
+    </div>
+  </section>
+  
+  <!-- CENTER: METRICS + KPIs + MAP -->
+  <section class="flex flex-col gap-3 min-h-0">
+    
+    <!-- Main chart -->
+    <div class="panel flex-1 flex flex-col overflow-hidden min-h-0">
+      <div class="panel-header">
+        <div class="flex items-center gap-3">
+          <h2 class="font-display font-bold text-xs neon-text-green tracking-wider">SERVER METRICS // REAL-TIME</h2>
+        </div>
+        <div class="flex gap-3 text-[10px]">
+          <span class="flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-full" style="background:#00ff00;box-shadow:0 0 6px #00ff00"></span>CPU</span>
+          <span class="flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-full" style="background:#00ffff;box-shadow:0 0 6px #00ffff"></span>RAM</span>
+          <span class="flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-full" style="background:#ffaa00;box-shadow:0 0 6px #ffaa00"></span>NET</span>
+        </div>
+      </div>
+      <div class="flex-1 p-3 relative min-h-0">
+        <canvas id="metrics-chart"></canvas>
+      </div>
+    </div>
+    
+    <!-- KPI Tiles -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div class="kpi-tile">
+        <div class="text-[10px] text-[#4a6a7a] tracking-wider">ACTIVE CONN</div>
+        <div class="font-display font-bold text-xl neon-text-green" id="kpi-conn">1,247</div>
+        <div class="progress-bar mt-2"><div class="progress-bar-fill" id="kpi-conn-bar" style="width: 62%"></div></div>
+      </div>
+      <div class="kpi-tile">
+        <div class="text-[10px] text-[#4a6a7a] tracking-wider">FW RULES</div>
+        <div class="font-display font-bold text-xl neon-text-cyan" id="kpi-rules">847</div>
+        <div class="progress-bar mt-2"><div class="progress-bar-fill" style="width: 84%; background: linear-gradient(90deg, #00ffff, #00ff00);"></div></div>
+      </div>
+      <div class="kpi-tile">
+        <div class="text-[10px] text-[#4a6a7a] tracking-wider">ENCRYPTION</div>
+        <div class="font-display font-bold text-xl neon-text-amber">AES-256</div>
+        <div class="progress-bar mt-2"><div class="progress-bar-fill" style="width: 100%; background: linear-gradient(90deg, #ffaa00, #00ff00);"></div></div>
+      </div>
+      <div class="kpi-tile">
+        <div class="text-[10px] text-[#4a6a7a] tracking-wider">SYS LOAD</div>
+        <div class="font-display font-bold text-xl neon-text-green" id="kpi-load">37%</div>
+        <div class="progress-bar mt-2"><div class="progress-bar-fill" id="kpi-load-bar" style="width: 37%"></div></div>
+      </div>
+    </div>
+    
+    <!-- Global attack map -->
+    <div class="panel h-32 overflow-hidden flex flex-col">
+      <div class="panel-header">
+        <h2 class="font-display font-bold text-xs neon-text-green tracking-wider">GLOBAL ATTACK ORIGIN MAP</h2>
+        <span class="text-[9px] text-[#4a6a7a]">LIVE FEED</span>
+      </div>
+      <div class="relative flex-1 p-2 overflow-hidden">
+        <svg viewBox="0 0 800 130" preserveAspectRatio="xMidYMid meet" class="w-full h-full">
+          <g id="map-dots"></g>
+          <g id="attack-lines"></g>
+          <circle cx="400" cy="65" r="3" fill="#00ff00">
+            <animate attributeName="r" values="3;6;3" dur="1.5s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="1;0.3;1" dur="1.5s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="400" cy="65" r="8" fill="none" stroke="#00ff00" stroke-width="0.5" opacity="0.5">
+            <animate attributeName="r" values="8;20;8" dur="2s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0.5;0;0.5" dur="2s" repeatCount="indefinite"/>
+          </circle>
+        </svg>
+      </div>
+    </div>
+  </section>
+  
+  <!-- RIGHT: TERMINAL + EMERGENCY -->
+  <section class="flex flex-col gap-3 min-h-0">
+    
+    <!-- Terminal -->
+    <div class="panel flex-1 flex flex-col overflow-hidden min-h-0">
+      <div class="panel-header">
+        <div class="flex items-center gap-2">
+          <span class="live-dot"></span>
+          <h2 class="font-display font-bold text-xs neon-text-green tracking-wider">COMMAND TERMINAL</h2>
+        </div>
+        <span class="text-[9px] text-[#4a6a7a]">root@cybersec</span>
+      </div>
+      <div class="flex-1 overflow-y-auto p-3 terminal-output" id="terminal-output"></div>
+      <div class="border-t border-[#1a2a3a] px-3 py-2 flex items-center gap-2 bg-[#070a0f]">
+        <span class="neon-text-green text-sm flex-shrink-0">root@cybersec:~$</span>
+        <input type="text" class="terminal-input" id="terminal-input" placeholder="type 'help' for commands" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+    
+    <!-- Emergency panel -->
+    <div class="panel p-3">
+      <div class="flex items-center justify-between mb-2">
+        <div class="text-[10px] text-[#4a6a7a] tracking-wider">EMERGENCY PROTOCOL</div>
+        <div class="text-[9px] neon-text-amber">ARMED</div>
+      </div>
+      <button class="emergency-btn" id="emergency-btn">
+        <div class="text-base sm:text-xl">SIMULATE BREACH</div>
+        <div class="text-[9px] opacity-70 mt-1 tracking-widest">// AUTHORIZATION REQUIRED //</div>
+      </button>
+      <div class="text-[9px] text-[#4a6a7a] mt-2 text-center leading-tight">
+        Initiates simulated cyber-attack scenario.<br>All systems will enter critical state.
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- BREACH MODAL -->
+<div id="breach-modal" class="modal-overlay hidden">
+  <div class="panel max-w-md w-full p-6" style="border-color: var(--neon-red); box-shadow: 0 0 40px rgba(255,0,51,0.5);">
+    <div class="text-center">
+      <div class="font-display font-black text-2xl sm:text-3xl neon-text-red glitch mb-2">BREACH DETECTED</div>
+      <div class="text-[10px] text-[#ff8899] mb-5 tracking-widest">UNAUTHORIZED ACCESS // CRITICAL SYSTEM COMPROMISED</div>
+      
+      <div class="grid grid-cols-2 gap-3 mb-5 text-left text-xs">
+        <div class="border border-[#ff0033]/30 p-2">
+          <div class="text-[9px] text-[#4a6a7a]">SEVERITY</div>
+          <div class="neon-text-red font-bold text-sm">CRITICAL</div>
+        </div>
+        <div class="border border-[#ff0033]/30 p-2">
+          <div class="text-[9px] text-[#4a6a7a]">ENTRY POINT</div>
+          <div class="neon-text-red font-bold text-sm" id="breach-entry">PORT 443</div>
+        </div>
+        <div class="border border-[#ff0033]/30 p-2">
+          <div class="text-[9px] text-[#4a6a7a]">DATA AT RISK</div>
+          <div class="neon-text-red font-bold text-sm">2.4 TB</div>
+        </div>
+        <div class="border border-[#ff0033]/30 p-2">
+          <div class="text-[9px] text-[#4a6a7a]">SYSTEMS HIT</div>
+          <div class="neon-text-red font-bold text-sm">14 / 47</div>
+        </div>
+      </div>
+      
+      <div class="text-xs neon-text-amber mb-4 font-bold" id="breach-countdown">AUTO-LOCKDOWN IN: 30s</div>
+      
+      <div class="flex gap-2">
+        <button class="flex-1 py-2.5 border border-[#ff0033] text-[#ff0033] hover:bg-[#ff0033] hover:text-black transition-all font-bold text-[10px] tracking-widest" id="restore-btn">
+          RESTORE SYSTEM
+        </button>
+        <button class="flex-1 py-2.5 bg-[#ff0033] text-black hover:bg-[#ff3366] transition-all font-bold text-[10px] tracking-widest" id="lockdown-btn">
+          INITIATE LOCKDOWN
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ============ STATE ============
+  let breachActive = false;
+  let eventCount = 0;
+  let threatsBlocked = 0;
+  let packetsCount = 1247;
+  let startTime = Date.now();
+  let chart;
+  let countdownTimer;
+  let floodInterval;
+  
+  // ============ THREAT DATA ============
+  const attackTypes = [
+    { type: 'SQL Injection', severity: 'critical', icon: 'SQL' },
+    { type: 'DDoS Attack', severity: 'critical', icon: 'DDS' },
+    { type: 'Brute Force', severity: 'warning', icon: 'BRF' },
+    { type: 'XSS Attempt', severity: 'warning', icon: 'XSS' },
+    { type: 'Port Scan', severity: 'info', icon: 'PRT' },
+    { type: 'Malware Payload', severity: 'critical', icon: 'MAL' },
+    { type: 'Phishing URL', severity: 'warning', icon: 'PHI' },
+    { type: 'Ransomware Sig', severity: 'critical', icon: 'RNS' },
+    { type: 'Zero-Day Exploit', severity: 'critical', icon: 'ZDX' },
+    { type: 'MITM Attempt', severity: 'critical', icon: 'MTM' },
+    { type: 'Credential Stuff', severity: 'warning', icon: 'CRD' },
+    { type: 'Privilege Escalation', severity: 'critical', icon: 'PRV' },
+    { type: 'Trojan Detected', severity: 'warning', icon: 'TRJ' },
+    { type: 'Botnet C2', severity: 'critical', icon: 'BTN' },
+    { type: 'DNS Tunneling', severity: 'info', icon: 'DNS' },
+    { type: 'SSH Brute Force', severity: 'warning', icon: 'SSH' },
+    { type: 'Rootkit Deploy', severity: 'critical', icon: 'RTK' },
+    { type: 'Backdoor Access', severity: 'critical', icon: 'BCK' },
+  ];
+  
+  const countries = ['CN', 'RU', 'US', 'BR', 'IN', 'KP', 'IR', 'UA', 'DE', 'NL', 'VN', 'TR', 'NG', 'PK', 'ID', 'RO', 'BG'];
+  const targets = ['web-srv-01', 'db-cluster-3', 'auth-svc', 'api-gw-2', 'file-srv-7', 'mail-relay', 'vpn-conc-1', 'dns-resolv', 'cache-redis', 'k8s-node-4'];
+  
+  function randomIP() {
+    return `${Math.floor(Math.random()*223)+1}.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*254)+1}`;
+  }
+  
+  function addThreatEntry() {
+    const stream = document.getElementById('threat-stream');
+    const attack = attackTypes[Math.floor(Math.random() * attackTypes.length)];
+    const country = countries[Math.floor(Math.random() * countries.length)];
+    
+    let status;
+    if (breachActive) {
+      status = Math.random() < 0.6 ? { text: 'CRITICAL', class: 'badge-critical' } : { text: 'ANALYZING', class: 'badge-analyzing' };
+    } else {
+      const normalStatuses = [
+        { text: 'BLOCKED', class: 'badge-blocked' },
+        { text: 'MITIGATED', class: 'badge-mitigated' },
+        { text: 'ANALYZING', class: 'badge-analyzing' },
+        { text: 'BLOCKED', class: 'badge-blocked' },
+      ];
+      status = normalStatuses[Math.floor(Math.random() * normalStatuses.length)];
+    }
+    
+    const target = targets[Math.floor(Math.random() * targets.length)];
+    const ip = randomIP();
+    const now = new Date();
+    const time = now.toLocaleTimeString('en-US', { hour12: false }) + '.' + String(now.getMilliseconds()).padStart(3, '0').slice(0, 2);
+    
+    const severityColor = attack.severity === 'critical' ? 'red' : attack.severity === 'warning' ? 'amber' : 'cyan';
+    
+    const entry = document.createElement('div');
+    entry.className = `threat-entry ${attack.severity}`;
+    entry.innerHTML = `
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[#4a6a7a] text-[10px]">${time}</span>
+        <span class="status-badge ${status.class}">${status.text}</span>
+      </div>
+      <div class="flex items-center gap-2 mt-1">
+        <span class="neon-text-${severityColor} font-bold">[${attack.icon}]</span>
+        <span class="text-[#c8f0d8]">${attack.type}</span>
+      </div>
+      <div class="flex items-center justify-between mt-1 text-[10px]">
+        <span class="text-[#4a6a7a]">SRC: <span class="neon-text-cyan">${ip}</span></span>
+        <span class="text-[#4a6a7a]">[${country}]</span>
+      </div>
+      <div class="text-[10px] text-[#4a6a7a]">→ TGT: <span class="text-[#c8f0d8]">${target}</span></div>
+    `;
+    
+    stream.insertBefore(entry, stream.firstChild);
+    
+    while (stream.children.length > 60) {
+      stream.removeChild(stream.lastChild);
+    }
+    
+    eventCount++;
+    threatsBlocked++;
+    document.getElementById('event-count').textContent = eventCount;
+    document.getElementById('blocked').textContent = threatsBlocked.toLocaleString();
+  }
+  
+  // ============ CHART ============
+  function initChart() {
+    const ctx = document.getElementById('metrics-chart').getContext('2d');
+    const initialData = Array(30).fill(0).map(() => Math.random() * 25 + 25);
+    
+    chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: Array(30).fill(''),
+        datasets: [
+          {
+            label: 'CPU',
+            data: [...initialData],
+            borderColor: '#00ff00',
+            backgroundColor: 'rgba(0, 255, 0, 0.08)',
+            tension: 0.4,
+            fill: true,
+            pointRadius: 0,
+            borderWidth: 2,
+          },
+          {
+            label: 'RAM',
+            data: initialData.map(v => Math.min(95, v + 15 + Math.random() * 10)),
+            borderColor: '#00ffff',
+            backgroundColor: 'rgba(0, 255, 255, 0.08)',
+            tension: 0.4,
+            fill: true,
+            pointRadius: 0,
+            borderWidth: 2,
+          },
+          {
+            label: 'NET',
+            data: initialData.map(v => Math.max(5, v - 10 + Math.random() * 15)),
+            borderColor: '#ffaa00',
+            backgroundColor: 'rgba(255, 170, 0, 0.08)',
+            tension: 0.4,
+            fill: true,
+            pointRadius: 0,
+            borderWidth: 2,
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 400 },
+        interaction: { intersect: false, mode: 'index' },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#0a0e14',
+            borderColor: '#00ff00',
+            borderWidth: 1,
+            titleColor: '#00ff00',
+            bodyColor: '#c8f0d8',
+            titleFont: { family: 'Share Tech Mono', size: 11 },
+            bodyFont: { family: 'Share Tech Mono', size: 11 },
+            padding: 10,
+            displayColors: true,
+            callbacks: {
+              label: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}%`
+            }
+          }
+        },
+        scales: {
+          x: { 
+            display: false,
+            grid: { display: false }
+          },
+          y: { 
+            min: 0, 
+            max: 100,
+            grid: { color: 'rgba(0, 255, 0, 0.06)' },
+            border: { color: 'rgba(0, 255, 0, 0.2)' },
+            ticks: { 
+              color: '#4a6a7a',
+              font: { size: 9, family: 'Share Tech Mono' },
+              callback: v => v + '%',
+              stepSize: 25
+            }
+          }
+        }
+      }
+    });
+  }
+  
+  function updateChart() {
+    chart.data.datasets.forEach((ds) => {
+      const last = ds.data[ds.data.length - 1];
+      let next;
+      if (breachActive) {
+        next = Math.min(99, 70 + Math.random() * 30);
+      } else {
+        const variance = (Math.random() - 0.5) * 18;
+        next = last + variance;
+        next = Math.max(8, Math.min(88, next));
+      }
+      ds.data.push(next);
+      ds.data.shift();
+    });
+    chart.update('none');
+    
+    const cpuLoad = Math.round(chart.data.datasets[0].data[29]);
+    document.getElementById('kpi-load').textContent = cpuLoad + '%';
+    document.getElementById('kpi-load-bar').style.width = cpuLoad + '%';
+    
+    packetsCount = breachActive ? 8000 + Math.floor(Math.random() * 5000) : 1000 + Math.floor(Math.random() * 600);
+    document.getElementById('packets').textContent = packetsCount.toLocaleString();
+    document.getElementById('kpi-conn').textContent = (packetsCount + 47).toLocaleString();
+    document.getElementById('kpi-conn-bar').style.width = Math.min(100, (packetsCount / 130) * 100) + '%';
+    
+    // Update chart colors in breach mode
+    if (breachActive) {
+      chart.data.datasets[0].borderColor = '#ff0033';
+      chart.data.datasets[0].backgroundColor = 'rgba(255, 0, 51, 0.1)';
+    } else {
+      chart.data.datasets[0].borderColor = '#00ff00';
+      chart.data.datasets[0].backgroundColor = 'rgba(0, 255, 0, 0.08)';
+    }
+  }
+  
+  // ============ TERMINAL ============
+  const terminalOutput = document.getElementById('terminal-output');
+  const terminalInput = document.getElementById('terminal-input');
+  let commandHistory = [];
+  let historyIndex = -1;
+  
+  function termPrint(text, className = '') {
+    const line = document.createElement('div');
+    line.className = className;
+    line.textContent = text;
+    terminalOutput.appendChild(line);
+    terminalOutput.scrollTop = terminalOutput.scrollHeight;
+  }
+  
+  function termPrintHTML(html) {
+    const line = document.createElement('div');
+    line.innerHTML = html;
+    terminalOutput.appendChild(line);
+    terminalOutput.scrollTop = terminalOutput.scrollHeight;
+  }
+  
+  const commands = {
+    help: () => {
+      termPrintHTML('<div class="neon-text-green font-bold">═══ AVAILABLE COMMANDS ═══</div>');
+      termPrintHTML('<div><span class="neon-text-cyan">help</span>      → Show this help message</div>');
+      termPrintHTML('<div><span class="neon-text-cyan">scan</span>      → Scan network for vulnerabilities</div>');
+      termPrintHTML('<div><span class="neon-text-cyan">clear</span>     → Clear terminal screen</div>');
+      termPrintHTML('<div><span class="neon-text-cyan">status</span>    → Display system status</div>');
+      termPrintHTML('<div><span class="neon-text-cyan">ping</span>      → Ping target host [ping &lt;ip&gt;]</div>');
+      termPrintHTML('<div><span class="neon-text-cyan">whoami</span>    → Display current user info</div>');
+      termPrintHTML('<div><span class="neon-text-cyan">trace</span>     → Trace route to target</div>');
+      termPrintHTML('<div><span class="neon-text-cyan">decrypt</span>   → Decrypt intercepted data</div>');
+      termPrintHTML('<div><span class="neon-text-cyan">firewall</span>  → Show firewall status</div>');
+      termPrintHTML('<div><span class="neon-text-cyan">ls</span>        → List directory contents</div>');
+      termPrintHTML('<div><span class="neon-text-cyan">ps</span>        → Show running processes</div>');
+      termPrintHTML('<div><span class="neon-text-cyan">nmap</span>      → Network mapper scan</div>');
+      termPrintHTML('<div><span class="neon-text-cyan">exit</span>      → Try to exit...</div>');
+    },
+    scan: () => {
+      termPrintHTML('<span class="neon-text-amber">[*] Initiating deep network scan...</span>');
+      
+      const steps = [
+        '[*] Scanning subnet 192.168.1.0/24',
+        '[*] Probing ports 1-1024...',
+        '[*] Fingerprinting services...',
+        '[*] Cross-referencing CVE database...',
+        '[*] Analyzing SSL/TLS handshakes...',
+      ];
+      
+      steps.forEach((step, i) => {
+        setTimeout(() => termPrintHTML(`<span class="text-[#c8f0d8]">${step}</span>`), i * 350);
+      });
+      
+      // Progress bar animation
+      let progress = 0;
+      const progInt = setInterval(() => {
+        if (progress >= 100) {
+          clearInterval(progInt);
+          termPrintHTML('<div class="neon-text-green mt-2 font-bold">[+] SCAN COMPLETE</div>');
+          termPrintHTML('<div class="ml-2 text-[#c8f0d8]">→ 192.168.1.1   [GATEWAY]    Ports: 22, 80, 443 OPEN</div>');
+          termPrintHTML('<div class="ml-2 text-[#c8f0d8]">→ 192.168.1.42  [DB-SRV]     Ports: 5432, 22 OPEN</div>');
+          termPrintHTML('<div class="ml-2 text-[#c8f0d8]">→ 192.168.1.105 [WEB-SRV]    Ports: 80, 443 OPEN</div>');
+          termPrintHTML('<div class="ml-2 text-[#c8f0d8]">→ 192.168.1.73  [LEGACY]     Ports: 23, 445 OPEN</div>');
+          termPrintHTML('<div class="ml-2 neon-text-amber">[!] 192.168.1.73 - 4 vulnerable services detected!</div>');
+          termPrintHTML('<div class="ml-2 neon-text-red">[!] CVE-2024-3094 critical exposure on 192.168.1.73:23</div>');
+          termPrintHTML('<div class="neon-text-green mt-1">[+] 12 hosts found | 47 ports open | 4 vulnerabilities</div>');
+          return;
+        }
+        progress += 8 + Math.random() * 6;
+        if (progress > 100) progress = 100;
+        const filled = Math.floor(progress / 5);
+        const bar = '█'.repeat(filled) + '░'.repeat(20 - filled);
+        termPrintHTML(`<span class="scan-progress">[${bar}] ${Math.floor(progress)}%</span>`);
+      }, 120);
+    },
+    clear: () => {
+      terminalOutput.innerHTML = '';
+    },
+    status: () => {
+      termPrintHTML('<div class="neon-text-green font-bold">═══ SYSTEM STATUS ═══</div>');
+      termPrintHTML(`<div>Uptime:          <span class="neon-text-cyan">${document.getElementById('uptime').textContent}</span></div>`);
+      termPrintHTML(`<div>Threats blocked: <span class="neon-text-cyan">${threatsBlocked.toLocaleString()}</span></div>`);
+      termPrintHTML(`<div>Firewall:        <span class="neon-text-green">ACTIVE</span></div>`);
+      termPrintHTML(`<div>Encryption:      <span class="neon-text-green">AES-256 + RSA-4096</span></div>`);
+      termPrintHTML(`<div>Threat level:    <span class="${breachActive ? 'neon-text-red' : 'neon-text-amber'}">${breachActive ? 'CRITICAL — BREACH ACTIVE' : 'ELEVATED'}</span></div>`);
+      termPrintHTML(`<div>Active conns:    <span class="neon-text-cyan">${(packetsCount + 47).toLocaleString()}</span></div>`);
+      termPrintHTML(`<div>Node:            <span class="neon-text-cyan">SECTOR-7 / NODE-X49</span></div>`);
+      termPrintHTML(`<div>Kernel:          <span class="text-[#c8f0d8]">Linux 6.7.4-hardened-cybersec</span></div>`);
+    },
+    ping: (args) => {
+      const target = args[0] || '8.8.8.8';
+      termPrintHTML(`<span class="neon-text-amber">[*] Pinging ${target} with 32 bytes of data:</span>`);
+      let i = 0;
+      const pingInt = setInterval(() => {
+        if (i >= 4) {
+          clearInterval(pingInt);
+          termPrintHTML(`<span class="neon-text-green">[+] Ping complete | Avg: ${Math.floor(Math.random()*20+5)}ms | Loss: 0%</span>`);
+          return;
+        }
+        const ms = Math.floor(Math.random() * 30 + 5);
+        termPrintHTML(`<span class="text-[#c8f0d8]">Reply from ${target}: bytes=32 time=${ms}ms TTL=58</span>`);
+        i++;
+      }, 500);
+    },
+    whoami: () => {
+      termPrintHTML('<span class="neon-text-green">root@cybersec.sector-7.node-x49</span>');
+      termPrintHTML('<span class="text-[#4a6a7a]">UID: 0 (root) | GID: 0 (root)</span>');
+      termPrintHTML('<span class="text-[#4a6a7a]">Groups: wheel, cybersec, operators</span>');
+      termPrintHTML('<span class="text-[#4a6a7a]">Clearance: TS/SCI // NOFORN</span>');
+      termPrintHTML('<span class="text-[#4a6a7a]">Last login: ' + new Date().toLocaleString() + '</span>');
+    },
+    trace: (args) => {
+      const target = args[0] || 'target-host.net';
+      termPrintHTML(`<span class="neon-text-amber">[*] Tracing route to ${target} over 30 hops...</span>`);
+      const hops = [
+        ' 1  192.168.1.1     (gateway.local)         1.234 ms',
+        ' 2  10.0.0.1        (isp-edge.net)          4.521 ms',
+        ' 3  172.16.8.1      (backbone-1.net)       12.892 ms',
+        ' 4  195.66.224.1    (linx-ix.net)          18.341 ms',
+        ' 5  *.*.*.*         (filtered)             ***.*** ms',
+        ' 6  ' + target.padEnd(16) + '                       42.881 ms',
+      ];
+      hops.forEach((hop, i) => {
+        setTimeout(() => termPrintHTML(`<span class="text-[#c8f0d8]">${hop}</span>`), i * 450);
+      });
+      setTimeout(() => termPrintHTML('<span class="neon-text-green">[+] Trace complete. 6 hops, 1 filtered.</span>'), 3000);
+    },
+    decrypt: () => {
+      termPrintHTML('<span class="neon-text-amber">[*] Intercepting encrypted packet from stream...</span>');
+      termPrintHTML('<span class="text-[#4a6a7a]">Cipher: AES-256-CBC | IV: 4a3f8b2c1e9d0f5a</span>');
+      termPrintHTML('<span class="text-[#4a6a7a]">Key derivation: PBKDF2-HMAC-SHA512 | 100000 iters</span>');
+      termPrintHTML('<span class="neon-text-amber">[*] Attempting brute-force decryption...</span>');
+      
+      let progress = 0;
+      const decInt = setInterval(() => {
+        if (progress >= 100) {
+          clearInterval(decInt);
+          termPrintHTML('<span class="neon-text-green font-bold">[+] DECRYPTION SUCCESSFUL</span>');
+          termPrintHTML('<span class="neon-text-cyan">> Payload: "AUTH_TOKEN=eyJhbGciOiJIUzI1NiIsInR5cCI6..."</span>');
+          termPrintHTML('<span class="neon-text-cyan">> User: admin@cybersec.gov</span>');
+          termPrintHTML('<span class="neon-text-cyan">> Session: 7f3a9c2e-8b4d-4e2a-9c1f-5d8e3a2b1c9f</span>');
+          termPrintHTML('<span class="neon-text-amber">[!] Sensitive credential exposed — recommend immediate rotation</span>');
+          return;
+        }
+        progress += Math.random() * 10 + 3;
+        if (progress > 100) progress = 100;
+        const filled = Math.floor(progress / 5);
+        const bar = '█'.repeat(filled) + '░'.repeat(20 - filled);
+        termPrintHTML(`<span class="scan-progress">[${bar}] ${Math.floor(progress)}%</span>`);
+      }, 180);
+    },
+    firewall: () => {
+      termPrintHTML('<div class="neon-text-green font-bold">═══ FIREWALL STATUS ═══</div>');
+      termPrintHTML(`<div>State:        <span class="neon-text-green">ACTIVE</span> (since ${new Date(Date.now() - 86400000).toLocaleDateString()})</div>`);
+      termPrintHTML('<div>Ruleset:      <span class="neon-text-cyan">v4.7.2 // 847 rules</span></div>');
+      termPrintHTML(`<div>Blocked:      <span class="neon-text-amber">${threatsBlocked.toLocaleString()} attempts (24h)</span></div>`);
+      termPrintHTML('<div>Mode:         <span class="neon-text-green">DEEP PACKET INSPECTION</span></div>');
+      termPrintHTML('<div>Geo-blocks:   <span class="neon-text-cyan">CN, RU, KP, IR</span></div>');
+      termPrintHTML('<div>Fail2ban:     <span class="neon-text-green">ENABLED</span> (maxretry: 3, bantime: 3600s)</div>');
+    },
+    ls: () => {
+      termPrintHTML('<div class="text-[#c8f0d8]">drwxr-xr-x  etc/          4096  config files</div>');
+      termPrintHTML('<div class="text-[#c8f0d8]">drwxr-xr-x  var/          8192  runtime data</div>');
+      termPrintHTML('<div class="text-[#c8f0d8]">drwxr-xr-x  logs/         2048  system logs</div>');
+      termPrintHTML('<div class="neon-text-green">-rwx------  secrets.key   256  private key</div>');
+      termPrintHTML('<div class="text-[#c8f0d8]">-rw-r--r--  readme.md     832  documentation</div>');
+      termPrintHTML('<div class="text-[#c8f0d8]">-rw-r--r--  config.yaml   1.2K  configuration</div>');
+      termPrintHTML('<div class="neon-text-amber">-rw-------  breach_proto.bin  47K  encrypted</div>');
+    },
+    ps: () => {
+      termPrintHTML('<div class="neon-text-green font-bold">PID   USER   CPU%   MEM%   COMMAND</div>');
+      termPrintHTML('<div class="text-[#c8f0d8]">1     root   0.0    0.1    /sbin/init</div>');
+      termPrintHTML('<div class="text-[#c8f0d8]">412   root   2.3    4.2    /usr/bin/firewall --dpi</div>');
+      termPrintHTML('<div class="text-[#c8f0d8]">891   root   12.1   8.7    /usr/bin/ids-monitor</div>');
+      termPrintHTML('<div class="text-[#c8f0d8]">1024  root   3.4    2.1    /usr/bin/ssh-agent</div>');
+      termPrintHTML('<div class="neon-text-amber">2048  ???    99.9   45.2   /tmp/.hidden_process</div>');
+      termPrintHTML('<div class="text-[#c8f0d8]">3072  root   1.1    0.8    nginx: master process</div>');
+      termPrintHTML('<div class="text-[#c8f0d8]">4096  root   0.8    1.2    /usr/bin/auditd</div>');
+      termPrintHTML('<div class="neon-text-red">[!] Suspicious process detected: PID 2048</div>');
+    },
+    nmap: (args) => {
+      const target = args[0] || '192.168.1.0/24';
+      termPrintHTML(`<span class="neon-text-amber">[*] Starting Nmap 7.94 scan on ${target}</span>`);
+      setTimeout(() => termPrintHTML('<span class="text-[#c8f0d8]">Nmap scan report for 192.168.1.1</span>'), 400);
+      setTimeout(() => termPrintHTML('<span class="text-[#c8f0d8]">Host is up (0.0023s latency).</span>'), 700);
+      setTimeout(() => termPrintHTML('<span class="neon-text-cyan">PORT     STATE    SERVICE  VERSION</span>'), 1000);
+      setTimeout(() => termPrintHTML('<span class="text-[#c8f0d8]">22/tcp   open     ssh      OpenSSH 9.0</span>'), 1200);
+      setTimeout(() => termPrintHTML('<span class="text-[#c8f0d8]">80/tcp   open     http     nginx 1.25.3</span>'), 1400);
+      setTimeout(() => termPrintHTML('<span class="text-[#c8f0d8]">443/tcp  open     https    nginx 1.25.3</span>'), 1600);
+      setTimeout(() => termPrintHTML('<span class="neon-text-amber">[!] 8080/tcp open     http-proxy (suspicious)</span>'), 1800);
+      setTimeout(() => termPrintHTML('<span class="neon-text-green">[+] Nmap done: 256 hosts scanned in 4.23s</span>'), 2200);
+    },
+    exit: () => {
+      termPrintHTML('<span class="neon-text-red">[!] Access denied. You cannot leave.</span>');
+      termPrintHTML('<span class="text-[#4a6a7a]">// The system has you. //</span>');
+      termPrintHTML('<span class="text-[#4a6a7a]>// There is no escape from SECTOR-7. //</span>');
+    }
+  };
+  
+  function executeCommand(input) {
+    const trimmed = input.trim();
+    if (!trimmed) return;
+    
+    termPrintHTML(`<div><span class="neon-text-green">root@cybersec:~$</span> <span class="text-[#c8f0d8]">${trimmed.replace(/</g,'&lt;')}</span></div>`);
+    
+    const parts = trimmed.split(/\s+/);
+    const cmd = parts[0].toLowerCase();
+    const args = parts.slice(1);
+    
+    if (commands[cmd]) {
+      commands[cmd](args);
+    } else {
+      termPrintHTML(`<span class="neon-text-red">command not found: ${cmd.replace(/</g,'&lt;')}</span>`);
+      termPrintHTML(`<span class="text-[#4a6a7a]">Type 'help' for available commands.</span>`);
+    }
+  }
+  
+  terminalInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const cmd = terminalInput.value;
+      if (cmd.trim()) {
+        commandHistory.unshift(cmd);
+        if (commandHistory.length > 50) commandHistory.pop();
+      }
+      historyIndex = -1;
+      executeCommand(cmd);
+      terminalInput.value = '';
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (historyIndex < commandHistory.length - 1) {
+        historyIndex++;
+        terminalInput.value = commandHistory[historyIndex];
+      }
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (historyIndex > 0) {
+        historyIndex--;
+        terminalInput.value = commandHistory[historyIndex];
+      } else {
+        historyIndex = -1;
+        terminalInput.value = '';
+      }
+    }
+  });
+  
+  // ============ EMERGENCY ============
+  const emergencyBtn = document.getElementById('emergency-btn');
+  const breachModal = document.getElementById('breach-modal');
+  const restoreBtn = document.getElementById('restore-btn');
+  const lockdownBtn = document.getElementById('lockdown-btn');
+  
+  emergencyBtn.addEventListener('click', () => {
+    if (breachActive) return;
+    breachActive = true;
+    document.body.classList.add('breach-mode');
+    
+    const threatLevelEl = document.getElementById('threat-level');
+    threatLevelEl.textContent = 'CRITICAL';
+    threatLevelEl.className = 'font-display font-bold text-sm neon-text-red glitch';
+    
+    const entryPoints = ['PORT 443', 'SSH SVC', 'API GW-2', 'DB-CLUSTER-3', 'VPN TUNNEL', 'DNS RESOLV'];
+    document.getElementById('breach-entry').textContent = entryPoints[Math.floor(Math.random() * entryPoints.length)];
+    
+    breachModal.classList.remove('hidden');
+    
+    let countdown = 30;
+    document.getElementById('breach-countdown').textContent = `AUTO-LOCKDOWN IN: ${countdown}s`;
+    countdownTimer = setInterval(() => {
+      countdown--;
+      document.getElementById('breach-countdown').textContent = `AUTO-LOCKDOWN IN: ${countdown}s`;
+      if (countdown <= 0) {
+        clearInterval(countdownTimer);
+        initiateLockdown();
+      }
+    }, 1000);
+    
+    // Flood threat stream
+    floodInterval = setInterval(() => {
+      if (!breachActive) {
+        clearInterval(floodInterval);
+        return;
+      }
+      addThreatEntry();
+    }, 350);
+    
+    // Terminal alert
+    termPrintHTML('<div class="neon-text-red font-bold glitch">!!! SECURITY BREACH DETECTED !!!</div>');
+    
